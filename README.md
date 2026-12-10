@@ -1,115 +1,102 @@
-🚀 Job Application Tracker & Career Automation System
+# 🚀 Job Application Tracker & Career Automation System
 
-A full-stack web application designed to streamline the modern job search. Instead of juggling scattered spreadsheets and manually screening job descriptions, this system centralizes application tracking, automates follow-up reminders, and uses AI to match resumes against job descriptions in real time.
+A full-stack web application designed to replace manual spreadsheets during a job search. It combines centralized application tracking and pipeline analytics with AI-powered resume screening, missing skill detection, and automated follow-up reminders.
 
-✨ Key Features
+---
 
-📊 Centralized Pipeline & Analytics: Track applications across stages (Applied, Interviewing, Offer, Rejected) with interactive Chart.js visualizations showing pipeline distribution and response rates.
+## ✨ Key Features
 
-🤖 AI Resume & Job Description Matcher: Powered by the Google Gemini API, the system parses raw job descriptions, compares them against your resume, generates an ATS Match Score, and highlights missing keywords/skills.
+* **Centralized Application Dashboard:** Track company names, job roles, application statuses (*Applied, Interviewing, Offer, Rejected*), and key deadlines in one place.
+* **Visual Pipeline Analytics:** Interactive **Chart.js** charts display application stage breakdowns and response rates at a glance.
+* **AI Job Description & Resume Matching:** Powered by the **Google Gemini API**, the app parses raw job descriptions, compares them against your resume, calculates an **ATS match score**, and highlights missing technical skills.
+* **Automated Follow-Up Reminders:** Background jobs powered by **APScheduler** monitor upcoming follow-up dates and generate tailored follow-up email drafts for specific roles.
+* **Multi-Format Report Exports:** Export clean, formatted job search summaries in **CSV**, **Excel**, and **PDF** (built with **ReportLab**) for offline tracking or sharing.
+* **Secure Authentication:** User registration and login protected by **JWT (JSON Web Tokens)** and **bcrypt** password hashing.
 
-⏰ Automated Follow-Up Reminders: Integrated background jobs via APScheduler monitor application timelines and generate tailored follow-up email drafts when a role goes quiet.
+---
 
-📄 One-Click Report Exports: Generate and download clean summaries of your job search history in CSV, Excel, and PDF formats (powered by ReportLab).
+## 🛠️ Tech Stack
 
-🔐 Secure User Authentication: Protects user data and resumes with JWT (JSON Web Tokens) and bcrypt password hashing.
+| Layer | Technologies |
+| :--- | :--- |
+| **Backend & API** | Python, FastAPI, Pydantic |
+| **Database & ORM** | SQLAlchemy, SQLite / PostgreSQL |
+| **AI & Background Tasks** | Google Gemini API, APScheduler |
+| **Frontend UI** | HTML5, CSS3, Bootstrap 5, Jinja2, Vanilla JavaScript, Chart.js |
+| **Reporting & Exports** | ReportLab (PDF), CSV / Excel |
+| **Security & Deployment** | JWT, bcrypt, Docker |
 
-🛠️ Tech Stack
+---
 
-Layer
+## 📂 Project Structure
 
-Technologies
-
-Backend
-
-Python 3.10+, FastAPI, Pydantic, Uvicorn
-
-Database & ORM
-
-SQLAlchemy, SQLite (Local) / PostgreSQL (Production)
-
-AI & Background Jobs
-
-Google Gemini API (google-genai), APScheduler
-
-Frontend
-
-HTML5, CSS3, Bootstrap 5, Jinja2 Templates, Vanilla JS, Chart.js
-
-Reporting & Exports
-
-ReportLab (PDF), Pandas / CSV
-
-Security & DevOps
-
-JWT, Passlib (bcrypt), Docker
-
-📂 Project Structure
-
-job-tracker-automation/
+```text
+Job-Tracker-Application-and-Carrer-Automation/
 ├── app/
-│   ├── api/                 # FastAPI route handlers (auth, jobs, ai, exports)
-│   ├── core/                # Config, security (JWT/bcrypt), and scheduler setup
-│   ├── models/              # SQLAlchemy database models
-│   ├── schemas/             # Pydantic request/response validation schemas
-│   ├── services/            # Gemini AI integration & PDF/CSV export logic
-│   ├── static/              # CSS, JS, and Chart.js scripts
-│   ├── templates/           # Jinja2 HTML views
-│   └── main.py              # FastAPI application entry point
+│   ├── main.py              # FastAPI entry point and route registration
+│   ├── models.py            # SQLAlchemy database models
+│   ├── schemas.py           # Pydantic validation schemas
+│   ├── database.py          # Database engine and session setup
+│   ├── auth.py              # JWT authentication and bcrypt password hashing
+│   ├── ai_service.py        # Google Gemini API integration for JD parsing & ATS scoring
+│   ├── scheduler.py         # APScheduler background jobs for follow-up reminders
+│   └── export_service.py    # ReportLab PDF, CSV, and Excel report generation
+├── templates/               # Jinja2 HTML templates
+├── static/                  # CSS, JavaScript, and Chart.js assets
 ├── requirements.txt         # Python dependencies
 ├── .env.example             # Sample environment variables
 └── README.md                # Project documentation
+```
 
+---
 
-🚀 Getting Started
+## ⚙️ Local Setup & Installation
 
-Prerequisites
+### 1. Clone the Repository
+```bash
+git clone [https://github.com/sanket-max/Job-Tracker-Application-and-Carrer-Automation.git](https://github.com/sanket-max/Job-Tracker-Application-and-Carrer-Automation.git)
+cd Job-Tracker-Application-and-Carrer-Automation
+```
 
-Python 3.10 or higher
-
-A Google Gemini API Key
-
-Docker (optional, for containerized setup)
-
-1. Clone the Repository
-
-git clone https://github.com/yourusername/job-application-tracker.git
-cd job-application-tracker
-
-
-2. Set Up a Virtual Environment & Install Dependencies
-
+### 2. Create and Activate a Virtual Environment
+```bash
 python -m venv venv
-source venv/bin/activate        # On Windows: venv\Scripts\activate
+# On Windows:
+venv\Scripts\activate
+# On macOS/Linux:
+source venv/bin/activate
+```
+
+### 3. Install Dependencies
+```bash
 pip install -r requirements.txt
+```
 
-
-3. Configure Environment Variables
-
-Create a .env file in the root directory based on .env.example:
-
+### 4. Configure Environment Variables
+Create a `.env` file in the root directory and add your keys:
+```env
 DATABASE_URL=sqlite:///./job_tracker.db
-SECRET_KEY=your_super_secret_jwt_key
-ALGORITHM=HS256
-ACCESS_TOKEN_EXPIRE_MINUTES=60
+SECRET_KEY=your_jwt_secret_key
 GEMINI_API_KEY=your_google_gemini_api_key
+```
 
-
-4. Run the Application
-
+### 5. Run the Application
+```bash
 uvicorn app.main:app --reload
+```
+Open your browser and visit `http://127.0.0.1:8000`.
 
+---
 
-Open your browser and navigate to http://127.0.0.1:8000 (or http://127.0.0.1:8000/docs to explore the interactive Swagger API documentation).
+## 🗺️ Future Roadmap
 
-🔮 Future Enhancements
+* Direct email sending integration via SMTP / Gmail API for one-click follow-ups.
+* Browser extension to save job listings directly from LinkedIn and Naukri.
+* Multi-resume version management for targeting different tech stacks.
 
-[ ] Browser extension to one-click save job postings directly from LinkedIn and Indeed.
+---
 
-[ ] Direct Gmail/Outlook API integration to automatically update application status upon receiving interview invites or rejection emails.
+## 👤 Author
 
-[ ] AI-assisted cover letter generator tailored to specific company profiles.
-
-📄 License
-
-This project is licensed under the MIT License — feel free to use, modify, and build upon it.
+**Sanket Malvi**  
+* GitHub: [@sanket-max](https://github.com/sanket-max)
