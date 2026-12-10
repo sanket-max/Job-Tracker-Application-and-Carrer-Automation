@@ -1,0 +1,16 @@
+fastapi
+uvicorn[standard]
+sqlalchemy
+pydantic
+email-validator
+bcrypt
+python-jose
+cryptography
+python-multipart
+apscheduler
+jinja2
+python-dotenv
+reportlab
+google-genai
+pypdf
+python-docx

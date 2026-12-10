@@ -1,0 +1,912 @@
+<!DOCTYPE html>
+<html lang="en" data-bs-theme="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Job Tracker & Career Dashboard</title>
+
+  <!-- External Stylesheets -->
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css">
+  
+  <style>
+    :root {
+      --bg-surface: #0f172a;
+      --bg-card: #1e293b;
+      --border-subtle: #334155;
+      --text-muted: #94a3b8;
+    }
+   body {
+  background: radial-gradient(circle at 50% 20%, #1e293b 0%, #0a0f1d 80%);
+  background-attachment: fixed;
+  color: #f8fafc;
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+}
+    .card, .modal-content {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+    }
+    .table {
+      --bs-table-bg: transparent;
+      color: #e2e8f0;
+    }
+    .badge-subtle-success {
+      background-color: rgba(22, 163, 74, 0.15);
+      color: #4ade80;
+      border: 1px solid rgba(74, 222, 128, 0.3);
+    }
+    .badge-subtle-warning {
+      background-color: rgba(202, 138, 4, 0.15);
+      color: #facc15;
+      border: 1px solid rgba(250, 204, 21, 0.3);
+    }
+    .badge-subtle-danger {
+      background-color: rgba(220, 38, 38, 0.15);
+      color: #f87171;
+      border: 1px solid rgba(248, 113, 113, 0.3);
+    }
+    .chart-container {
+      position: relative;
+      height: 220px;
+      width: 100%;
+    }
+  </style>
+
+  <!-- External Libraries -->
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body class="py-4">
+
+  <div class="container" id="appContainer">
+
+    <!-- ========================================== -->
+    <!-- 1. HEADER & TOP NAV CONTROLS               -->
+    <!-- ========================================== -->
+    <header class="d-flex flex-wrap justify-content-between align-items-center mb-4 pb-3 border-bottom border-secondary">
+      <div>
+        <h2 class="h3 fw-bold text-white mb-0">
+          <i class="bi bi-briefcase text-primary me-2"></i>Job Tracker
+        </h2>
+        <small class="text-secondary" id="userGreeting">Log in to manage and track your pipeline</small>
+      </div>
+
+      <div class="d-flex gap-2 flex-wrap align-items-center mt-2 mt-md-0">
+        <!-- Guest Controls -->
+        <button id="authBtn" class="btn btn-outline-info btn-sm" data-bs-toggle="modal" data-bs-target="#authModal">
+          <i class="bi bi-person me-1"></i> Sign In / Register
+        </button>
+
+        <!-- Authenticated Controls -->
+        <div id="authenticatedControls" class="d-none d-flex gap-2 flex-wrap">
+          <button class="btn btn-outline-warning btn-sm" data-bs-toggle="modal" data-bs-target="#resumeMatchModal">
+            <i class="bi bi-cpu me-1"></i> Match Resume
+          </button>
+          <button class="btn btn-primary btn-sm" data-bs-toggle="modal" data-bs-target="#addJobModal">
+            <i class="bi bi-plus-lg me-1"></i> Add Position
+          </button>
+          <button class="btn btn-outline-success btn-sm" onclick="AppActions.exportCSV()">
+            <i class="bi bi-file-earmark-spreadsheet me-1"></i> CSV
+          </button>
+          <button id="exportPdfBtn" class="btn btn-outline-danger btn-sm" onclick="AppActions.exportPDF()">
+            <i class="bi bi-file-earmark-pdf me-1"></i> PDF Report
+          </button>
+          <button class="btn btn-outline-secondary btn-sm" onclick="AppAuth.logout()">
+            <i class="bi bi-box-arrow-right me-1"></i> Logout
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- 2. ANALYTICS & STATS DASHBOARD             -->
+    <!-- ========================================== -->
+    <section id="analyticsSection" class="d-none mb-4">
+      <!-- KPI Metric Cards -->
+      <div class="row g-3 mb-3">
+        <div class="col-md-4">
+          <div class="card p-3 shadow-sm text-center">
+            <span class="text-secondary small fw-semibold text-uppercase">Total Applications</span>
+            <h3 class="text-white mt-1 mb-0" id="statTotal">0</h3>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card p-3 shadow-sm text-center">
+            <span class="text-secondary small fw-semibold text-uppercase">Interview Rate</span>
+            <h3 class="text-warning mt-1 mb-0" id="statInterviewRate">0%</h3>
+          </div>
+        </div>
+        <div class="col-md-4">
+          <div class="card p-3 shadow-sm text-center">
+            <span class="text-secondary small fw-semibold text-uppercase">Offer Rate</span>
+            <h3 class="text-success mt-1 mb-0" id="statOfferRate">0%</h3>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts Row -->
+      <div class="row g-3">
+        <div class="col-lg-5">
+          <div class="card p-3 shadow-sm h-100">
+            <h6 class="text-white mb-2"><i class="bi bi-pie-chart text-primary me-2"></i>Status Pipeline</h6>
+            <div class="chart-container">
+              <canvas id="doughnutCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-7">
+          <div class="card p-3 shadow-sm h-100">
+            <h6 class="text-white mb-2"><i class="bi bi-graph-up text-success me-2"></i>Weekly Submission Velocity</h6>
+            <div class="chart-container">
+              <canvas id="barCanvas"></canvas>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 3. SEARCH & FILTER CONTROLS                -->
+    <!-- ========================================== -->
+    <section class="row g-2 mb-3" id="filterSection">
+      <div class="col-md-8">
+        <div class="input-group">
+          <span class="input-group-text bg-dark border-secondary text-secondary"><i class="bi bi-search"></i></span>
+          <input type="text" id="searchInput" class="form-control bg-dark text-white border-secondary" 
+                 placeholder="Search by company or role..." oninput="AppActions.handleSearch()">
+          <button class="btn btn-outline-secondary" type="button" onclick="AppActions.clearSearch()">
+            <i class="bi bi-x-lg"></i>
+          </button>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <select id="statusFilter" class="form-select bg-dark text-white border-secondary" onchange="AppActions.loadData()">
+          <option value="">All Statuses</option>
+          <option value="Applied">Applied</option>
+          <option value="Interviewing">Interviewing</option>
+          <option value="Offered">Offered</option>
+          <option value="Rejected">Rejected</option>
+        </select>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- 4. APPLICATION LOG TABLE                   -->
+    <!-- ========================================== -->
+    <main class="card shadow-sm">
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table class="table table-hover align-middle mb-0">
+            <thead class="table-dark border-secondary">
+              <tr>
+                <th style="width: 25%;">Company</th>
+                <th style="width: 25%;">Role</th>
+                <th style="width: 12%;">Status</th>
+                <th style="width: 10%;">Match</th>
+                <th style="width: 12%;">Applied Date</th>
+                <th style="width: 16%;" class="text-end pe-3">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="applicationsTableBody">
+              <tr>
+                <td colspan="6" class="text-center py-4 text-secondary">
+                  Please sign in to view your applications.
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 5. DIALOG MODALS                           -->
+  <!-- ========================================== -->
+
+  <!-- AUTH MODAL -->
+  <div class="modal fade" id="authModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title" id="authModalTitle"><i class="bi bi-lock me-2"></i>Sign In</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div class="d-flex justify-content-center mb-3">
+            <div class="btn-group" role="group">
+              <button type="button" class="btn btn-primary active" id="tabLogin" onclick="AppAuth.switchMode('login')">Login</button>
+              <button type="button" class="btn btn-outline-primary" id="tabRegister" onclick="AppAuth.switchMode('register')">Register</button>
+            </div>
+          </div>
+          <div id="authAlert" class="alert alert-danger d-none py-2"></div>
+          <form id="authForm" onsubmit="AppAuth.handleSubmit(event)">
+            <div class="mb-3 d-none" id="fullNameContainer">
+              <label class="form-label">Full Name</label>
+              <input type="text" id="authFullName" class="form-control bg-dark text-white border-secondary">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Email Address *</label>
+              <input type="email" id="authEmail" class="form-control bg-dark text-white border-secondary" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Password *</label>
+              <input type="password" id="authPassword" class="form-control bg-dark text-white border-secondary" required>
+            </div>
+            <button type="submit" class="btn btn-primary w-100" id="authSubmitBtn">Sign In</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ADD / EDIT APPLICATION MODAL -->
+  <div class="modal fade" id="addJobModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="bi bi-building-add me-2"></i>New Application</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <form id="addJobForm" onsubmit="AppActions.saveApplication(event)">
+          <div class="modal-body">
+            <!-- AI Job Parser Accordion Box -->
+            <div class="mb-3 border border-secondary p-3 rounded bg-dark">
+              <label class="form-label text-info fw-bold mb-1"><i class="bi bi-stars me-1"></i>Autofill with AI</label>
+              <textarea id="aiRawText" class="form-control bg-black text-white border-secondary mb-2" rows="3" 
+                        placeholder="Paste job posting text from LinkedIn or job board..."></textarea>
+              <button type="button" class="btn btn-sm btn-outline-info" id="parseJdBtn" onclick="AppAI.parseJobDescription()">
+                <i class="bi bi-magic me-1"></i> Parse & Fill Fields
+              </button>
+            </div>
+
+            <div class="mb-3">
+              <label class="form-label">Company Name *</label>
+              <input type="text" id="company_name" class="form-control bg-dark text-white border-secondary" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Job Title *</label>
+              <input type="text" id="job_title" class="form-control bg-dark text-white border-secondary" required>
+            </div>
+            <div class="row g-2 mb-3">
+              <div class="col">
+                <label class="form-label">Status</label>
+                <select id="status" class="form-select bg-dark text-white border-secondary">
+                  <option value="Applied">Applied</option>
+                  <option value="Interviewing">Interviewing</option>
+                  <option value="Offered">Offered</option>
+                  <option value="Rejected">Rejected</option>
+                </select>
+              </div>
+              <div class="col">
+                <label class="form-label">Follow-up Date</label>
+                <input type="date" id="follow_up_date" class="form-control bg-dark text-white border-secondary">
+              </div>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Job URL</label>
+              <input type="url" id="job_url" class="form-control bg-dark text-white border-secondary" placeholder="https://...">
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Notes</label>
+              <textarea id="notes" class="form-control bg-dark text-white border-secondary" rows="2" placeholder="Referral, tech stack, thoughts..."></textarea>
+            </div>
+          </div>
+          <div class="modal-footer border-secondary">
+            <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="saveJobBtn">Save Application</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI EMAIL DRAFTER MODAL -->
+  <div class="modal fade" id="aiEmailModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="bi bi-stars text-info me-2"></i>AI Follow-up Email Draft</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <div id="emailLoader" class="text-center py-4 d-none">
+            <div class="spinner-border text-info" role="status"></div>
+            <p class="mt-2 text-secondary mb-0">Composing contextual follow-up email...</p>
+          </div>
+          <textarea id="emailDraftContent" class="form-control bg-dark text-white border-secondary" rows="8"></textarea>
+        </div>
+        <div class="modal-footer border-secondary">
+          <button type="button" class="btn btn-outline-light" onclick="AppAI.copyDraft()"><i class="bi bi-clipboard me-1"></i> Copy</button>
+          <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- AI RESUME ATS MATCH MODAL -->
+  <div class="modal fade" id="resumeMatchModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+      <div class="modal-content text-white">
+        <div class="modal-header border-secondary">
+          <h5 class="modal-title"><i class="bi bi-cpu text-warning me-2"></i>AI Resume Compatibility Match</h5>
+          <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+        </div>
+        <div class="modal-body">
+          <form id="resumeMatchForm" onsubmit="AppAI.runResumeMatch(event)">
+            <input type="hidden" id="matchAppId" value="">
+            <div class="mb-3">
+              <label class="form-label">Upload Resume (PDF, DOCX) *</label>
+              <input type="file" id="matchResumeFile" class="form-control bg-dark text-white border-secondary" accept=".pdf,.docx,.txt" required>
+            </div>
+            <div class="mb-3">
+              <label class="form-label">Target Job Requirements *</label>
+              <textarea id="matchJobDesc" class="form-control bg-dark text-white border-secondary" rows="4" 
+                        placeholder="Paste role skills and responsibilities..." required></textarea>
+            </div>
+            <button type="submit" class="btn btn-warning w-100 fw-bold" id="matchSubmitBtn">
+              <i class="bi bi-lightning-charge me-1"></i> Analyze Match
+            </button>
+          </form>
+
+          <div id="matchLoader" class="text-center py-4 d-none">
+            <div class="spinner-border text-warning" role="status"></div>
+            <p class="mt-2 text-secondary mb-0">Analyzing keyword coverage and alignment...</p>
+          </div>
+
+          <div id="matchResultsArea" class="mt-4 pt-3 border-top border-secondary d-none">
+            <div class="d-flex align-items-center justify-content-between mb-3">
+              <div>
+                <h4 class="mb-0 text-white">ATS Compatibility</h4>
+                <small class="text-secondary" id="matchSummary"></small>
+              </div>
+              <div class="text-end">
+                <span class="display-6 fw-bold text-warning" id="matchScoreDisplay">0%</span>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <div class="col-md-6">
+                <div class="card p-3 bg-black border-secondary">
+                  <span class="text-success small fw-bold mb-2"><i class="bi bi-check-circle me-1"></i>Matching Skills</span>
+                  <div id="matchingSkillsBox" class="d-flex flex-wrap gap-1"></div>
+                </div>
+              </div>
+              <div class="col-md-6">
+                <div class="card p-3 bg-black border-secondary">
+                  <span class="text-danger small fw-bold mb-2"><i class="bi bi-exclamation-triangle me-1"></i>Missing Keywords</span>
+                  <div id="missingSkillsBox" class="d-flex flex-wrap gap-1"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="mt-3 card p-3 bg-black border-secondary">
+              <span class="text-info small fw-bold mb-2"><i class="bi bi-lightbulb me-1"></i>Actionable Recommendations</span>
+              <ul id="recommendationsList" class="small text-secondary ps-3 mb-0"></ul>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- 6. APPLICATION JAVASCRIPT LOGIC            -->
+  <!-- ========================================== -->
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script>
+    /**
+     * Centralized Application Architecture
+     */
+    const AppState = {
+      charts: { doughnut: null, bar: null },
+      controllers: { aiParse: null, aiEmail: null, resumeMatch: null },
+      debounce: null,
+      authMode: "login",
+      statusBadges: {
+        "Applied": "badge-subtle-warning",
+        "Interviewing": "bg-primary text-white",
+        "Offered": "badge-subtle-success",
+        "Rejected": "badge-subtle-danger"
+      }
+    };
+
+    const AppAuth = {
+      getToken: () => localStorage.getItem("job_tracker_token"),
+      getUser: () => localStorage.getItem("job_tracker_user") || "User",
+      getHeaders: () => {
+        const token = AppAuth.getToken();
+        return token ? { "Authorization": `Bearer ${token}` } : {};
+      },
+      init: () => {
+        const token = AppAuth.getToken();
+        const user = AppAuth.getUser();
+        const isAuth = Boolean(token);
+
+        document.getElementById("userGreeting").textContent = isAuth ? `Welcome, ${user}` : "Sign in to manage your applications";
+        document.getElementById("authBtn").classList.toggle("d-none", isAuth);
+        document.getElementById("authenticatedControls").classList.toggle("d-none", !isAuth);
+        document.getElementById("analyticsSection").classList.toggle("d-none", !isAuth);
+
+        if (isAuth) {
+          AppActions.loadData();
+          AppActions.loadAnalytics();
+        } else {
+          document.getElementById("applicationsTableBody").innerHTML = `
+            <tr><td colspan="6" class="text-center py-4 text-secondary">Sign in to review your private application board.</td></tr>
+          `;
+        }
+      },
+      switchMode: (mode) => {
+        AppState.authMode = mode;
+        const isLogin = mode === "login";
+        document.getElementById("tabLogin").className = isLogin ? "btn btn-primary active" : "btn btn-outline-primary";
+        document.getElementById("tabRegister").className = isLogin ? "btn btn-outline-primary" : "btn btn-primary active";
+        document.getElementById("fullNameContainer").classList.toggle("d-none", isLogin);
+        document.getElementById("authModalTitle").innerHTML = isLogin ? '<i class="bi bi-lock me-2"></i>Sign In' : '<i class="bi bi-person-plus me-2"></i>Register';
+        document.getElementById("authSubmitBtn").textContent = isLogin ? "Sign In" : "Register";
+        document.getElementById("authAlert").classList.add("d-none");
+      },
+      handleSubmit: async (e) => {
+        e.preventDefault();
+        const email = document.getElementById("authEmail").value.trim();
+        const password = document.getElementById("authPassword").value;
+        const alertBox = document.getElementById("authAlert");
+        alertBox.classList.add("d-none");
+
+        if (AppState.authMode === "register") {
+          const full_name = document.getElementById("authFullName").value.trim();
+          try {
+            const res = await fetch("/auth/register", {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ full_name, email, password })
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Registration failed");
+            AppAuth.switchMode("login");
+            alertBox.className = "alert alert-success py-2";
+            alertBox.textContent = "Account created. Please log in.";
+            alertBox.classList.remove("d-none");
+          } catch (err) {
+            alertBox.className = "alert alert-danger py-2";
+            alertBox.textContent = err.message;
+            alertBox.classList.remove("d-none");
+          }
+        } else {
+          const payload = new URLSearchParams({ username: email, password });
+          try {
+            const res = await fetch("/auth/login", {
+              method: "POST",
+              headers: { "Content-Type": "application/x-www-form-urlencoded" },
+              body: payload.toString()
+            });
+            const data = await res.json();
+            if (!res.ok) throw new Error(data.detail || "Invalid credentials");
+            localStorage.setItem("job_tracker_token", data.access_token);
+            localStorage.setItem("job_tracker_user", data.full_name || email);
+            bootstrap.Modal.getInstance(document.getElementById("authModal")).hide();
+            AppAuth.init();
+          } catch (err) {
+            alertBox.className = "alert alert-danger py-2";
+            alertBox.textContent = err.message;
+            alertBox.classList.remove("d-none");
+          }
+        }
+      },
+      logout: () => {
+        localStorage.removeItem("job_tracker_token");
+        localStorage.removeItem("job_tracker_user");
+        AppAuth.init();
+      }
+    };
+
+    const AppActions = {
+      handleSearch: () => {
+        clearTimeout(AppState.debounce);
+        AppState.debounce = setTimeout(AppActions.loadData, 300);
+      },
+      clearSearch: () => {
+        document.getElementById("searchInput").value = "";
+        AppActions.loadData();
+      },
+      loadData: async () => {
+        if (!AppAuth.getToken()) return;
+        const filter = document.getElementById("statusFilter").value;
+        const search = document.getElementById("searchInput").value.trim();
+        const tbody = document.getElementById("applicationsTableBody");
+
+        const query = new URLSearchParams();
+        if (filter) query.append("status", filter);
+        if (search) query.append("search", search);
+
+        try {
+          const res = await fetch(`/applications/?${query.toString()}`, { headers: AppAuth.getHeaders() });
+          if (res.status === 401) return AppAuth.logout();
+
+          const data = await res.json();
+          if (!data.length) {
+            tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-secondary">No records matched your criteria.</td></tr>`;
+            return;
+          }
+
+          tbody.innerHTML = data.map(app => {
+            const badgeClass = AppState.statusBadges[app.status] || "badge-subtle-warning";
+            const matchTag = app.match_score !== null && app.match_score !== undefined
+              ? `<span class="badge ${app.match_score >= 70 ? 'badge-subtle-success' : app.match_score >= 40 ? 'badge-subtle-warning' : 'badge-subtle-danger'}">
+                   <i class="bi bi-cpu me-1"></i>${app.match_score}%
+                 </span>`
+              : `<span class="text-secondary small">—</span>`;
+
+            const companyLink = app.job_url 
+              ? `<a href="${app.job_url}" target="_blank" class="ms-1 text-decoration-none text-info"><i class="bi bi-box-arrow-up-right small"></i></a>` 
+              : '';
+
+            return `
+              <tr>
+                <td><strong>${app.company_name}</strong>${companyLink}</td>
+                <td>${app.job_title}</td>
+                <td><span class="badge ${badgeClass}">${app.status}</span></td>
+                <td>${matchTag}</td>
+                <td><small class="text-secondary">${app.applied_date}</small></td>
+                <td class="text-end pe-3">
+                  <div class="btn-group btn-group-sm">
+                    <button class="btn btn-outline-warning" title="Evaluate Match" 
+                            onclick="AppAI.openResumeModal(${app.id}, '${app.company_name.replace(/'/g, "\\'")}', '${app.job_title.replace(/'/g, "\\'")}', '${(app.notes || "").replace(/'/g, "\\'")}')">
+                      <i class="bi bi-cpu"></i>
+                    </button>
+                    <button class="btn btn-outline-info" title="AI Email Draft" onclick="AppAI.openEmailModal(${app.id})">
+                      <i class="bi bi-stars"></i>
+                    </button>
+                    <button class="btn btn-outline-secondary" title="Cycle Pipeline Status" onclick="AppActions.cycleStatus(${app.id}, '${app.status}')">
+                      <i class="bi bi-arrow-repeat"></i>
+                    </button>
+                    <button class="btn btn-outline-danger" title="Delete" onclick="AppActions.deleteApplication(${app.id})">
+                      <i class="bi bi-trash"></i>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            `;
+          }).join("");
+        } catch (err) {
+          tbody.innerHTML = `<tr><td colspan="6" class="text-center py-4 text-danger">Error retrieving data from server.</td></tr>`;
+        }
+      },
+      loadAnalytics: async () => {
+        if (!AppAuth.getToken()) return;
+        try {
+          const res = await fetch("/applications/analytics", { headers: AppAuth.getHeaders() });
+          if (!res.ok) return;
+
+          const data = await res.json();
+          document.getElementById("statTotal").textContent = data.total;
+          document.getElementById("statInterviewRate").textContent = `${data.interview_rate}%`;
+          document.getElementById("statOfferRate").textContent = `${data.offer_rate}%`;
+
+          // Redraw Doughnut Chart
+          if (AppState.charts.doughnut) AppState.charts.doughnut.destroy();
+          const doughnutCtx = document.getElementById("doughnutCanvas").getContext("2d");
+          AppState.charts.doughnut = new Chart(doughnutCtx, {
+            type: "doughnut",
+            data: {
+              labels: ["Applied", "Interviewing", "Offered", "Rejected"],
+              datasets: [{
+                data: [
+                  data.status_distribution["Applied"] || 0,
+                  data.status_distribution["Interviewing"] || 0,
+                  data.status_distribution["Offered"] || 0,
+                  data.status_distribution["Rejected"] || 0
+                ],
+                backgroundColor: ["#0284c7", "#eab308", "#16a34a", "#dc2626"],
+                borderWidth: 0
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: { legend: { position: "right", labels: { color: "#94a3b8" } } }
+            }
+          });
+
+          // Redraw Bar Chart
+          if (AppState.charts.bar) AppState.charts.bar.destroy();
+          const barCtx = document.getElementById("barCanvas").getContext("2d");
+          AppState.charts.bar = new Chart(barCtx, {
+            type: "bar",
+            data: {
+              labels: data.timeline.labels.length ? data.timeline.labels : ["No Activity"],
+              datasets: [{
+                data: data.timeline.data.length ? data.timeline.data : [0],
+                backgroundColor: "#38bdf8",
+                borderRadius: 4
+              }]
+            },
+            options: {
+              responsive: true,
+              maintainAspectRatio: false,
+              animation: false,
+              plugins: { legend: { display: false } },
+              scales: {
+                x: { ticks: { color: "#64748b" }, grid: { display: false } },
+                y: { ticks: { color: "#64748b", stepSize: 1 }, grid: { color: "#334155" } }
+              }
+            }
+          });
+        } catch (err) {
+          console.error("Failed to load analytics visuals:", err);
+        }
+      },
+      saveApplication: async (e) => {
+        e.preventDefault();
+        const btn = document.getElementById("saveJobBtn");
+        btn.disabled = true;
+
+        const payload = {
+          company_name: document.getElementById("company_name").value,
+          job_title: document.getElementById("job_title").value,
+          status: document.getElementById("status").value,
+          job_url: document.getElementById("job_url").value || null,
+          follow_up_date: document.getElementById("follow_up_date").value || null,
+          notes: document.getElementById("notes").value || null
+        };
+
+        try {
+          const res = await fetch("/applications/", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...AppAuth.getHeaders() },
+            body: JSON.stringify(payload)
+          });
+          if (!res.ok) throw new Error("Could not save application.");
+          bootstrap.Modal.getInstance(document.getElementById("addJobModal")).hide();
+          AppActions.loadData();
+          AppActions.loadAnalytics();
+        } catch (err) {
+          alert(err.message);
+        } finally {
+          btn.disabled = false;
+        }
+      },
+      cycleStatus: async (id, currentStatus) => {
+        const nextMap = { "Applied": "Interviewing", "Interviewing": "Offered", "Offered": "Rejected", "Rejected": "Applied" };
+        await fetch(`/applications/${id}`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json", ...AppAuth.getHeaders() },
+          body: JSON.stringify({ status: nextMap[currentStatus] || "Applied" })
+        });
+        AppActions.loadData();
+        AppActions.loadAnalytics();
+      },
+      deleteApplication: async (id) => {
+        if (!confirm("Are you sure you want to remove this position?")) return;
+        await fetch(`/applications/${id}`, { method: "DELETE", headers: AppAuth.getHeaders() });
+        AppActions.loadData();
+        AppActions.loadAnalytics();
+      },
+      exportCSV: async () => {
+        const filter = document.getElementById("statusFilter").value;
+        const search = document.getElementById("searchInput").value.trim();
+        const query = new URLSearchParams();
+        if (filter) query.append("status", filter);
+        if (search) query.append("search", search);
+
+        const res = await fetch(`/applications/export/csv?${query.toString()}`, { headers: AppAuth.getHeaders() });
+        if (res.ok) {
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "applications_export.csv";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        }
+      },
+      exportPDF: async () => {
+        const btn = document.getElementById("exportPdfBtn");
+        const originalText = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Processing...`;
+
+        try {
+          const doughnutImage = AppState.charts.doughnut ? AppState.charts.doughnut.toBase64Image() : null;
+          const barImage = AppState.charts.bar ? AppState.charts.bar.toBase64Image() : null;
+
+          const res = await fetch("/applications/export/pdf", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", ...AppAuth.getHeaders() },
+            body: JSON.stringify({ doughnut_chart_base64: doughnutImage, velocity_chart_base64: barImage })
+          });
+
+          if (!res.ok) throw new Error("PDF report compilation failed.");
+          const blob = await res.blob();
+          const url = window.URL.createObjectURL(blob);
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = "career_pipeline_report.pdf";
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+        } catch (err) {
+          alert(err.message);
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = originalText;
+        }
+      }
+    };
+
+    const AppAI = {
+      parseJobDescription: async () => {
+        const rawText = document.getElementById("aiRawText").value.trim();
+        if (!rawText) return alert("Please paste the job description text first.");
+
+        if (AppState.controllers.aiParse) AppState.controllers.aiParse.abort();
+        AppState.controllers.aiParse = new AbortController();
+
+        const btn = document.getElementById("parseJdBtn");
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Parsing...`;
+
+        try {
+          const res = await fetch("/ai/parse-jd", {
+            method: "POST",
+            signal: AppState.controllers.aiParse.signal,
+            headers: { "Content-Type": "application/json", ...AppAuth.getHeaders() },
+            body: JSON.stringify({ raw_text: rawText })
+          });
+          const data = await res.json();
+          if (res.ok) {
+            if (data.company_name) document.getElementById("company_name").value = data.company_name;
+            if (data.job_title) document.getElementById("job_title").value = data.job_title;
+            if (data.notes) document.getElementById("notes").value = data.notes;
+          }
+        } catch (err) {
+          if (err.name !== "AbortError") alert("AI parsing service error.");
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="bi bi-magic me-1"></i> Parse & Fill Fields`;
+          AppState.controllers.aiParse = null;
+        }
+      },
+      openEmailModal: async (appId) => {
+        const modal = new bootstrap.Modal(document.getElementById("aiEmailModal"));
+        const loader = document.getElementById("emailLoader");
+        const area = document.getElementById("emailDraftContent");
+
+        area.value = "";
+        area.classList.add("d-none");
+        loader.classList.remove("d-none");
+        modal.show();
+
+        if (AppState.controllers.aiEmail) AppState.controllers.aiEmail.abort();
+        AppState.controllers.aiEmail = new AbortController();
+
+        try {
+          const res = await fetch("/ai/generate-followup", {
+            method: "POST",
+            signal: AppState.controllers.aiEmail.signal,
+            headers: { "Content-Type": "application/json", ...AppAuth.getHeaders() },
+            body: JSON.stringify({ application_id: appId })
+          });
+          const data = await res.json();
+          loader.classList.add("d-none");
+          area.classList.remove("d-none");
+          area.value = data.draft || "Draft unavailable.";
+        } catch (err) {
+          if (err.name !== "AbortError") {
+            loader.classList.add("d-none");
+            area.classList.remove("d-none");
+            area.value = "Failed to draft email.";
+          }
+        } finally {
+          AppState.controllers.aiEmail = null;
+        }
+      },
+      copyDraft: () => {
+        navigator.clipboard.writeText(document.getElementById("emailDraftContent").value);
+        alert("Email draft copied to clipboard.");
+      },
+      openResumeModal: (appId, company, role, notes) => {
+        document.getElementById("matchAppId").value = appId;
+        document.getElementById("matchJobDesc").value = `Role: ${role} at ${company}\n\nJob Notes:\n${notes}`;
+        new bootstrap.Modal(document.getElementById("resumeMatchModal")).show();
+      },
+      runResumeMatch: async (e) => {
+        e.preventDefault();
+        const file = document.getElementById("matchResumeFile").files[0];
+        const jd = document.getElementById("matchJobDesc").value.trim();
+        const appId = document.getElementById("matchAppId").value;
+        const btn = document.getElementById("matchSubmitBtn");
+        const loader = document.getElementById("matchLoader");
+        const results = document.getElementById("matchResultsArea");
+
+        const form = new FormData();
+        form.append("resume_file", file);
+        form.append("job_description", jd);
+        if (appId) form.append("application_id", appId);
+
+        if (AppState.controllers.resumeMatch) AppState.controllers.resumeMatch.abort();
+        AppState.controllers.resumeMatch = new AbortController();
+
+        btn.disabled = true;
+        btn.innerHTML = `<span class="spinner-border spinner-border-sm me-1"></span> Analyzing (1-2s)...`;
+        loader.classList.remove("d-none");
+        results.classList.add("d-none");
+
+        try {
+          const res = await fetch("/ai/match-resume", {
+            method: "POST",
+            signal: AppState.controllers.resumeMatch.signal,
+            headers: AppAuth.getHeaders(),
+            body: form
+          });
+          const data = await res.json();
+          loader.classList.add("d-none");
+          if (!res.ok) throw new Error(data.detail || "Analysis failed.");
+
+          document.getElementById("matchScoreDisplay").textContent = `${data.match_score}%`;
+          document.getElementById("matchSummary").textContent = data.summary;
+
+          document.getElementById("matchingSkillsBox").innerHTML = data.matching_skills.length
+            ? data.matching_skills.map(s => `<span class="badge badge-subtle-success">${s}</span>`).join("")
+            : `<span class="text-secondary small">None identified</span>`;
+
+          document.getElementById("missingSkillsBox").innerHTML = data.missing_skills.length
+            ? data.missing_skills.map(s => `<span class="badge badge-subtle-danger">${s}</span>`).join("")
+            : `<span class="text-secondary small">Complete coverage!</span>`;
+
+          document.getElementById("recommendationsList").innerHTML = data.recommendations.map(r => `<li class="mb-1">${r}</li>`).join("");
+
+          results.classList.remove("d-none");
+          AppActions.loadData();
+        } catch (err) {
+          if (err.name !== "AbortError") {
+            loader.classList.add("d-none");
+            alert(err.message);
+          }
+        } finally {
+          btn.disabled = false;
+          btn.innerHTML = `<i class="bi bi-lightning-charge me-1"></i> Analyze Match`;
+          AppState.controllers.resumeMatch = null;
+        }
+      }
+    };
+
+    // Global Modal Cleanup Event Listeners
+    document.addEventListener("DOMContentLoaded", () => {
+      AppAuth.init();
+
+      // Clear Add Job Modal on Exit
+      document.getElementById("addJobModal").addEventListener("hidden.bs.modal", () => {
+        if (AppState.controllers.aiParse) AppState.controllers.aiParse.abort();
+        document.getElementById("addJobForm").reset();
+        document.getElementById("aiRawText").value = "";
+        const btn = document.getElementById("parseJdBtn");
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-magic me-1"></i> Parse & Fill Fields`;
+      });
+
+      // Clear Email Modal on Exit
+      document.getElementById("aiEmailModal").addEventListener("hidden.bs.modal", () => {
+        if (AppState.controllers.aiEmail) AppState.controllers.aiEmail.abort();
+        document.getElementById("emailDraftContent").value = "";
+        document.getElementById("emailLoader").classList.add("d-none");
+      });
+
+      // Clear Resume Match Modal on Exit
+      document.getElementById("resumeMatchModal").addEventListener("hidden.bs.modal", () => {
+        if (AppState.controllers.resumeMatch) AppState.controllers.resumeMatch.abort();
+        document.getElementById("resumeMatchForm").reset();
+        document.getElementById("matchAppId").value = "";
+        document.getElementById("matchResultsArea").classList.add("d-none");
+        document.getElementById("matchLoader").classList.add("d-none");
+        const btn = document.getElementById("matchSubmitBtn");
+        btn.disabled = false;
+        btn.innerHTML = `<i class="bi bi-lightning-charge me-1"></i> Analyze Match`;
+      });
+    });
+  </script>
+</body>
+</html>
